@@ -248,6 +248,7 @@ set(MQVPN_LIB_SOURCES
     src/mqvpn_conn_settings.c
     src/mqvpn_engine_keys.c
     src/mqvpn_pin.c
+    src/mqvpn_tls_groups.c
     src/mqvpn_link.c
     src/mqvpn_util.c
     src/path_state_machine.c
@@ -286,8 +287,8 @@ set_source_files_properties(third_party/yyjson/yyjson.c PROPERTIES
     COMPILE_DEFINITIONS "YYJSON_DISABLE_FILE;YYJSON_DISABLE_UTILS;YYJSON_DISABLE_INCR_READER;YYJSON_READER_DEPTH_LIMIT=32")
 
 # The only files that call BoringSSL directly (show_link.c is CLI-only): xquic exports neither a
-# random source, a MAC nor a SPKI parser.
-set_source_files_properties(src/mqvpn_engine_keys.c src/mqvpn_pin.c src/show_link.c PROPERTIES
+# random source, a MAC, a SPKI parser nor the negotiated TLS group.
+set_source_files_properties(src/mqvpn_engine_keys.c src/mqvpn_pin.c src/mqvpn_tls_groups.c src/show_link.c PROPERTIES
     COMPILE_FLAGS "-I\"${CMAKE_SOURCE_DIR}/third_party/xquic/third_party/boringssl/include\"")
 
 # ---------- bundled transport implementations (NOT part of the sans-I/O core) ----------
@@ -1612,6 +1613,20 @@ if(BUILD_TESTING)
     )
     set_target_properties(test_path_activation PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests)
     add_test(NAME test_path_activation COMMAND test_path_activation)
+
+    # TLS key exchange between releases with and without the post-quantum
+    # group: a client and a server in one process, on an in-memory link and a
+    # virtual clock. The wrap gives one end the group list of another release.
+    add_executable(test_tls_groups tests/test_tls_groups.c)
+    target_link_libraries(test_tls_groups mqvpn_lib ${XQUIC_LIB} ${SSL_LIB} ${CRYPTO_LIB} dl m stdc++
+        -Wl,--wrap=xqc_engine_create)
+    target_include_directories(test_tls_groups PRIVATE ${CMAKE_SOURCE_DIR}/src ${XQUIC_INCLUDE_DIR})
+    target_compile_definitions(test_tls_groups PRIVATE
+        TEST_CERT_FILE="${CMAKE_SOURCE_DIR}/tests/certs/test.crt"
+        TEST_KEY_FILE="${CMAKE_SOURCE_DIR}/tests/certs/test.key"
+    )
+    set_target_properties(test_tls_groups PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests)
+    add_test(NAME test_tls_groups COMMAND test_tls_groups)
 
     # Duplicate CONNECT-IP regression: drives a raw xquic H3 client through a
     # real handshake, then sends a second connect-ip request on the same H3

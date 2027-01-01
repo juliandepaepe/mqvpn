@@ -218,6 +218,8 @@ sudo mqvpn --config /etc/mqvpn/server.json
 | `Cert` | TLS certificate path (PEM) | Required |
 | `Key` | TLS private key path (PEM) | Required |
 
+The connection is protected against future quantum computers when the client and the server both run a version with this feature: they then agree on their encryption keys with `X25519MLKEM768`, which combines a classic method (X25519) with a post-quantum one (ML-KEM). Traffic that someone records today therefore stays unreadable later. There is nothing to configure. With an older client or server the connection works as before, with a classic method. The log of both ends names the method in use, for example `H3 handshake finished (key exchange X25519MLKEM768)` on the server. The certificate itself is still a classic one.
+
 ### `[Auth]`
 
 | Key | Description | Default |

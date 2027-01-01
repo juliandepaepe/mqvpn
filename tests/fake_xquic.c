@@ -430,6 +430,13 @@ xqc_h3_conn_get_errno(xqc_h3_conn_t *h3c)
     return 0;
 }
 
+void *
+xqc_h3_conn_get_ssl(xqc_h3_conn_t *h3c)
+{
+    (void)h3c;
+    return NULL; /* the log then names the key exchange "unknown" */
+}
+
 xqc_connection_t *
 xqc_h3_conn_get_xqc_conn(xqc_h3_conn_t *h3c)
 {
